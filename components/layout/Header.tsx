@@ -7,7 +7,7 @@ import Logo from "./Logo";
 import MobileNavigation from "./MobileNavigation";
 import ContactLink from "@/components/ui/ContactLink";
 
-const SECTION_IDS = [...NAV.map((n) => n.id), "why-intellishop", "faq"];
+const SECTION_IDS = [...NAV.map((n) => n.id), "why-isn", "faq"];
 
 export default function Header() {
   const [scrolled, setScrolled] = useState(false);
@@ -89,7 +89,7 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <ContactLink className="hidden !min-h-11 sm:inline-flex">Contact</ContactLink>
+          <ContactLink className="!min-h-11 max-sm:!hidden">Contact</ContactLink>
           <button
             type="button"
             onClick={() => setMenuOpen(true)}

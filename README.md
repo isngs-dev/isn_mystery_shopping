@@ -1,4 +1,4 @@
-# IntelliShop – Mystery Shopping Services landing page
+# iSN Mystery Shopping – Mystery Shopping Services landing page
 
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Motion · React Hook Form + Zod · Lucide.
 

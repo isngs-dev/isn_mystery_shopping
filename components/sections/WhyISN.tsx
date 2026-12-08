@@ -1,17 +1,17 @@
-import { WHY_INTELLISHOP as W } from "@/lib/constants";
+import { WHY_ISN as W } from "@/lib/constants";
 import AnimatedCounter from "@/components/ui/AnimatedCounter";
 import Reveal from "@/components/ui/Reveal";
 
-export default function WhyIntelliShop() {
+export default function WhyISN() {
   const [years, network] = W.metrics;
   return (
-    <section id="why-intellishop" aria-labelledby="why-intellishop-title" className="section-y relative overflow-hidden bg-white">
+    <section id="why-isn" aria-labelledby="why-isn-title" className="section-y relative overflow-hidden bg-white">
       <div className="container-x">
         <div className="grid gap-x-10 gap-y-16 lg:grid-cols-12">
           {/* Heading */}
           <Reveal className="lg:col-span-6">
             <p className="eyebrow text-forest">{W.eyebrow}</p>
-            <h2 id="why-intellishop-title" className="h2 mt-5 text-forest">
+            <h2 id="why-isn-title" className="h2 mt-5 text-forest">
               {W.headline}
             </h2>
             <p className="mt-7 max-w-xl text-lg leading-relaxed text-muted">{W.intro}</p>

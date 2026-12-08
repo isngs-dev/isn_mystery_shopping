@@ -4,12 +4,12 @@
  */
 
 export const SITE = {
-  name: "IntelliShop",
+  name: "iSN Mystery Shopping",
   tagline: "Mystery Shopping Services",
   url: (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, ""),
-  title: "Mystery Shopping Services | Customer Experience Evaluation – IntelliShop",
+  title: "Mystery Shopping Services | Customer Experience Evaluation – iSN Mystery Shopping",
   description:
-    "Discover IntelliShop mystery shopping services to evaluate customer experiences, improve employee performance, identify operational gaps, and strengthen service quality.",
+    "Discover iSN's mystery shopping services to evaluate customer experiences, improve employee performance, identify operational gaps, and strengthen service quality.",
   /**
    * Contact details were not supplied. Fill these in to show them in the footer
    * and in the Organization structured data. Empty values are simply not rendered.
@@ -38,7 +38,7 @@ export const HERO = {
   headlineStart: "See Your Business Through Your",
   headlineAccent: "Customers' Eyes.",
   subheadline:
-    "Understand what your customers really experience at every interaction. IntelliShop's mystery shopping services help you evaluate service quality, identify operational gaps, measure employee performance, and uncover opportunities to improve customer satisfaction.",
+    "Understand what your customers really experience at every interaction. iSN's mystery shopping services help you evaluate service quality, identify operational gaps, measure employee performance, and uncover opportunities to improve customer satisfaction.",
   supporting:
     "Get the insights you need to deliver exceptional customer experiences and build a stronger business.",
   cta: "Get in Touch",
@@ -50,7 +50,7 @@ export const HERO = {
   formButton: "Submit Inquiry",
   /** Shown beside the required checkbox and stored with each lead as the consent record. Have counsel review before launch. */
   consent:
-    "I agree to receive an automated AI voice call from IntelliShop at the phone number above within seconds of submitting this form, to discuss my inquiry. Consent is not a condition of purchase.",
+    "I agree to receive an automated AI voice call from iSN Mystery Shopping at the phone number above within seconds of submitting this form, to discuss my inquiry. Consent is not a condition of purchase.",
 };
 
 export const WHY = {
@@ -167,8 +167,8 @@ export const PROCESS = {
   ],
 };
 
-export const WHY_INTELLISHOP = {
-  eyebrow: "Why Choose IntelliShop?",
+export const WHY_ISN = {
+  eyebrow: "Why Choose iSN Mystery Shopping?",
   headline: "More Than Evaluations. Insights That Drive Improvement.",
   intro:
     "Choosing the right mystery shopping partner means having more than just someone evaluating your business. It means having a team that understands customer experience and knows how to turn observations into meaningful improvements.",

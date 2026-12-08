@@ -69,7 +69,7 @@ export async function POST(req: Request) {
   // Confirmation to the person who submitted. Free-text fields (name, company) are deliberately not echoed:
   // the form can send mail to any address, so it must not carry text an abuser typed in. The phone is validated.
   const paragraphs = [
-    "Thank you for contacting IntelliShop. We've received your mystery shopping inquiry.",
+    "Thank you for contacting iSN Mystery Shopping. We've received your mystery shopping inquiry.",
     `Our AI assistant will call you at ${lead.phone} within 10–20 seconds of your submission to learn more about your inquiry.`,
     FAQ.items[4].a.replace(/^Simply submit your details through our inquiry form\.\s*/, ""),
     `When you submitted the form, you agreed to the following: "${HERO.consent}"`,
@@ -81,8 +81,8 @@ export async function POST(req: Request) {
     headers: { Authorization: `Bearer ${SENDGRID_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       personalizations: [{ to: [{ email: lead.email }] }],
-      from: { email: CONTACT_FROM_EMAIL, name: "IntelliShop" },
-      subject: "We've received your inquiry – IntelliShop",
+      from: { email: CONTACT_FROM_EMAIL, name: "iSN Mystery Shopping" },
+      subject: "We've received your inquiry – iSN Mystery Shopping",
       content: [
         { type: "text/plain", value: paragraphs.join("\n\n") },
         {

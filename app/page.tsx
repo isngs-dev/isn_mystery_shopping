@@ -5,7 +5,7 @@ import HeroSection from "@/components/sections/HeroSection";
 import WhyMysteryShopping from "@/components/sections/WhyMysteryShopping";
 import ServicesSection from "@/components/sections/ServicesSection";
 import ProcessSection from "@/components/sections/ProcessSection";
-import WhyIntelliShop from "@/components/sections/WhyIntelliShop";
+import WhyISN from "@/components/sections/WhyISN";
 import IndustriesSection from "@/components/sections/IndustriesSection";
 import FinalCTA from "@/components/sections/FinalCTA";
 import FAQSection from "@/components/sections/FAQSection";
@@ -24,7 +24,7 @@ export default function Home() {
         <WhyMysteryShopping />
         <ServicesSection />
         <ProcessSection />
-        <WhyIntelliShop />
+        <WhyISN />
         <IndustriesSection />
         <FinalCTA />
         <FAQSection />

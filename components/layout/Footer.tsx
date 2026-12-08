@@ -21,7 +21,7 @@ export default function Footer() {
           <div className="sm:col-span-2 lg:col-span-5">
             <Logo tone="light" />
             <p className="mt-6 max-w-sm leading-relaxed text-sage/70">
-              IntelliShop&apos;s mystery shopping services help you evaluate service quality, identify operational gaps, measure
+              iSN&apos;s mystery shopping services help you evaluate service quality, identify operational gaps, measure
               employee performance, and uncover opportunities to improve customer satisfaction.
             </p>
             {hasContact && (
@@ -48,7 +48,7 @@ export default function Footer() {
           <nav aria-label="Footer" className="lg:col-span-3">
             <p className="text-[0.7rem] font-semibold uppercase tracking-[0.2em] text-lime">Explore</p>
             <ul className="mt-5 space-y-3">
-              {[...NAV, { label: "Why IntelliShop", href: "#why-intellishop", id: "why-intellishop" }, { label: "FAQ", href: "#faq", id: "faq" }].map((n) => (
+              {[...NAV, { label: "Why iSN Mystery Shopping", href: "#why-isn", id: "why-isn" }, { label: "FAQ", href: "#faq", id: "faq" }].map((n) => (
                 <li key={n.id}>
                   <a href={n.href} className="text-sage/80 transition-colors hover:text-lime">
                     {n.label}

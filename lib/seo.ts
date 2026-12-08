@@ -11,7 +11,7 @@ export function structuredData() {
     name: SITE.name,
     url: SITE.url,
     description:
-      "IntelliShop provides mystery shopping services that help businesses evaluate service quality, identify operational gaps, measure employee performance, and improve customer satisfaction.",
+      "iSN Mystery Shopping provides mystery shopping services that help businesses evaluate service quality, identify operational gaps, measure employee performance, and improve customer satisfaction.",
   };
   if (email) organization.email = email;
   if (phone) organization.telephone = phone;

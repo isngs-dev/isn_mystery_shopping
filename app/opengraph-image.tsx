@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "IntelliShop Mystery Shopping Services – See your business through your customers' eyes";
+export const alt = "iSN Mystery Shopping Services – See your business through your customers' eyes";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -21,8 +21,8 @@ export default function OpengraphImage() {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 30, fontWeight: 700 }}>
-          IntelliShop
-          <span style={{ fontSize: 20, fontWeight: 500, color: "#C6DB72", letterSpacing: 3 }}>MYSTERY SHOPPING SERVICES</span>
+          iSN
+          <span style={{ fontSize: 20, fontWeight: 500, color: "#C6DB72", letterSpacing: 3 }}>MYSTERY SHOPPING</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
           <div style={{ fontSize: 76, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2, maxWidth: 960 }}>
