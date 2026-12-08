@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import { Inter, Manrope } from "next/font/google";
 import "./globals.css";
 import { SITE } from "@/lib/constants";
@@ -55,6 +56,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <Providers>{children}</Providers>
+        {/* Chatbot widget. lazyOnload waits until the page is idle, so it doesn't slow the first paint. */}
+        <Script
+          src="https://chat.isngs.com/widget.js"
+          data-client-key="pk_S8N0Pf6imunh652WCjMFpLSSGhjzaBBH"
+          data-api-base="https://159-89-230-107.nip.io"
+          strategy="lazyOnload"
+        />
       </body>
     </html>
   );
