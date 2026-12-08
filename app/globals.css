@@ -1,0 +1,142 @@
+@import "tailwindcss";
+
+@theme {
+  --color-forest: #123b32;
+  --color-forest-deep: #0c2a23;
+  --color-forest-soft: #1d4a3f;
+  --color-charcoal: #202722;
+  --color-ivory: #f7f6f0;
+  --color-sage: #dce5dc;
+  --color-sage-soft: #ebf0ea;
+  --color-lime: #c6db72;
+  --color-lime-soft: #e3edb5;
+  /* Darkened from #737A73 so body copy meets WCAG AA on ivory and white. */
+  --color-muted: #5c635d;
+  --color-line: #e2e3dc;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-manrope), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+  body {
+    @apply bg-ivory text-charcoal font-sans antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-balance;
+    letter-spacing: -0.025em;
+  }
+  ::selection {
+    @apply bg-lime text-forest;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-lime);
+  }
+}
+
+@layer components {
+  .container-x {
+    @apply mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-10;
+  }
+  .eyebrow {
+    @apply inline-flex items-center gap-2.5 text-[0.72rem] font-semibold uppercase tracking-[0.18em];
+  }
+  .eyebrow::before {
+    content: "";
+    @apply block h-px w-7 bg-current opacity-60;
+  }
+  .section-y {
+    @apply py-24 sm:py-28 lg:py-36;
+  }
+  .h2 {
+    @apply text-[2.15rem] leading-[1.08] font-semibold sm:text-5xl lg:text-[3.4rem];
+  }
+}
+
+/* Subtle paper grain used on a few dark surfaces. */
+.grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+@keyframes scan {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Hero entrance runs in CSS so it starts before hydration (better LCP). */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 0.9s var(--ease-out-expo) both;
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Skip rendering work for off-screen sections until they approach the viewport (faster first render).
+   `auto` in contain-intrinsic-size remembers each section's real height once it has rendered. */
+main > section:not(:first-child) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1100px;
+}
