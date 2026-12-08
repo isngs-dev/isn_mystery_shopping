@@ -95,7 +95,10 @@ export async function POST(req: Request) {
     }),
   }).then(async (res) => {
     // SendGrid answers 202 Accepted on success.
-    if (!res.ok) throw new Error(`SendGrid responded ${res.status}: ${await res.text()}`);
+    if (!res.ok) {
+      console.error(`[contact] SendGrid error body: ${await res.text()}`);
+      throw new Error(`SendGrid responded ${res.status}`);
+    }
   });
 
   // Hand the lead to the AI voice-call platform, which places the call.
@@ -115,13 +118,16 @@ export async function POST(req: Request) {
   });
 
   const [emailResult, callResult] = await Promise.allSettled([email, voiceCall]);
-  if (emailResult.status === "rejected") console.error(`[contact] SendGrid confirmation failed: ${emailResult.reason}`);
-  if (callResult.status === "rejected") console.error(`[contact] Voice-call webhook failed: ${callResult.reason}`);
+  // Short, secret-free reasons, also returned to the browser so a failure can be diagnosed from the Network tab.
+  const failed: string[] = [];
+  if (emailResult.status === "rejected") failed.push(`email: ${(emailResult.reason as Error).message}`);
+  if (callResult.status === "rejected") failed.push(`voice-call: ${(callResult.reason as Error).message}`);
+  failed.forEach((f) => console.error(`[contact] Delivery failed – ${f}`));
   // Either failure fails the request: the thank-you page promises both the email and the call.
   // ponytail: a retry may repeat whichever half succeeded; add idempotency keys if that becomes a problem.
-  if (emailResult.status === "rejected" || callResult.status === "rejected") {
+  if (failed.length) {
     return NextResponse.json(
-      { ok: false, message: "We couldn't send your inquiry right now. Please try again shortly." },
+      { ok: false, message: "We couldn't send your inquiry right now. Please try again shortly.", failed },
       { status: 502 },
     );
   }
