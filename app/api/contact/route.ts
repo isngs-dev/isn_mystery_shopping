@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { contactSchema, isSpam } from "@/lib/validations";
-import { HERO } from "@/lib/constants";
+import { FAQ, HERO } from "@/lib/constants";
 
 // ponytail: in-memory per-instance rate limit; move to Redis/Upstash if deployed on many instances.
 const hits = new Map<string, number[]>();
@@ -45,9 +45,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  const { SENDGRID_API_KEY, CONTACT_TO_EMAIL, CONTACT_FROM_EMAIL, CONTACT_WEBHOOK_URL } = process.env;
-  if (!SENDGRID_API_KEY || !CONTACT_TO_EMAIL || !CONTACT_FROM_EMAIL) {
-    console.error("[contact] SendGrid not configured. Set SENDGRID_API_KEY, CONTACT_TO_EMAIL and CONTACT_FROM_EMAIL.");
+  const { SENDGRID_API_KEY, CONTACT_FROM_EMAIL, CONTACT_WEBHOOK_URL } = process.env;
+  // The webhook is required: it is where the lead lands and what triggers the AI call the thank-you page promises.
+  if (!SENDGRID_API_KEY || !CONTACT_FROM_EMAIL || !CONTACT_WEBHOOK_URL) {
+    console.error("[contact] Not configured. Set SENDGRID_API_KEY, CONTACT_FROM_EMAIL and CONTACT_WEBHOOK_URL.");
     return NextResponse.json(
       {
         ok: false,
@@ -65,31 +66,30 @@ export async function POST(req: Request) {
     ip,
     userAgent: req.headers.get("user-agent") || "unknown",
   };
-  const rows = [
-    ["Full name", lead.fullName],
-    ["Phone", lead.phone],
-    ["Business email", lead.email],
-    ["Company", lead.company],
-    ["Submitted", submittedAt],
-    ["AI call consent", `Yes, agreed at ${submittedAt} from IP ${ip}`],
-    ["Consent wording", HERO.consent],
+  // Confirmation to the person who submitted. Free-text fields (name, company) are deliberately not echoed:
+  // the form can send mail to any address, so it must not carry text an abuser typed in. The phone is validated.
+  const paragraphs = [
+    "Thank you for contacting IntelliShop. We've received your mystery shopping inquiry.",
+    `Our AI assistant will call you at ${lead.phone} within 10–20 seconds of your submission to learn more about your inquiry.`,
+    FAQ.items[4].a.replace(/^Simply submit your details through our inquiry form\.\s*/, ""),
+    `When you submitted the form, you agreed to the following: "${HERO.consent}"`,
+    "If you didn't submit this form, you can ignore this email.",
   ];
 
   const email = fetch("https://api.sendgrid.com/v3/mail/send", {
     method: "POST",
     headers: { Authorization: `Bearer ${SENDGRID_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      personalizations: [{ to: CONTACT_TO_EMAIL.split(",").map((e) => ({ email: e.trim() })) }],
-      from: { email: CONTACT_FROM_EMAIL, name: "IntelliShop Website" },
-      reply_to: { email: lead.email, name: lead.fullName },
-      subject: `New mystery shopping inquiry – ${lead.company}`,
+      personalizations: [{ to: [{ email: lead.email }] }],
+      from: { email: CONTACT_FROM_EMAIL, name: "IntelliShop" },
+      subject: "We've received your inquiry – IntelliShop",
       content: [
-        { type: "text/plain", value: rows.map(([k, v]) => `${k}: ${v}`).join("\n") },
+        { type: "text/plain", value: paragraphs.join("\n\n") },
         {
           type: "text/html",
-          value: `<h2>New mystery shopping inquiry</h2><table cellpadding="6">${rows
-            .map(([k, v]) => `<tr><td valign="top"><strong>${k}</strong></td><td>${escapeHtml(v)}</td></tr>`)
-            .join("")}</table>`,
+          value: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#202722;max-width:560px">${paragraphs
+            .map((p) => `<p>${escapeHtml(p)}</p>`)
+            .join("")}</div>`,
         },
       ],
     }),
@@ -98,29 +98,28 @@ export async function POST(req: Request) {
     if (!res.ok) throw new Error(`SendGrid responded ${res.status}: ${await res.text()}`);
   });
 
-  // Optional: hand the lead to the AI voice-call platform, which places the call.
-  const voiceCall = CONTACT_WEBHOOK_URL
-    ? fetch(CONTACT_WEBHOOK_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...lead,
-          phoneDigits: `${lead.phone.trim().startsWith("+") ? "+" : ""}${lead.phone.replace(/\D/g, "")}`,
-          consent: consentRecord,
-          source: "mystery-shopping-landing-page",
-          submittedAt,
-        }),
-        signal: AbortSignal.timeout(8000),
-      }).then((res) => {
-        if (!res.ok) throw new Error(`Webhook responded ${res.status}`);
-      })
-    : Promise.resolve();
+  // Hand the lead to the AI voice-call platform, which places the call.
+  const voiceCall = fetch(CONTACT_WEBHOOK_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...lead,
+      phoneDigits: `${lead.phone.trim().startsWith("+") ? "+" : ""}${lead.phone.replace(/\D/g, "")}`,
+      consent: consentRecord,
+      source: "mystery-shopping-landing-page",
+      submittedAt,
+    }),
+    signal: AbortSignal.timeout(8000),
+  }).then((res) => {
+    if (!res.ok) throw new Error(`Webhook responded ${res.status}`);
+  });
 
   const [emailResult, callResult] = await Promise.allSettled([email, voiceCall]);
-  // The email is the lead of record, so only its failure fails the request (a retry would duplicate the email otherwise).
+  if (emailResult.status === "rejected") console.error(`[contact] SendGrid confirmation failed: ${emailResult.reason}`);
   if (callResult.status === "rejected") console.error(`[contact] Voice-call webhook failed: ${callResult.reason}`);
-  if (emailResult.status === "rejected") {
-    console.error(`[contact] SendGrid delivery failed: ${emailResult.reason}`);
+  // Either failure fails the request: the thank-you page promises both the email and the call.
+  // ponytail: a retry may repeat whichever half succeeded; add idempotency keys if that becomes a problem.
+  if (emailResult.status === "rejected" || callResult.status === "rejected") {
     return NextResponse.json(
       { ok: false, message: "We couldn't send your inquiry right now. Please try again shortly." },
       { status: 502 },

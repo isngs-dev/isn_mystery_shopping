@@ -17,21 +17,24 @@ Copy `.env.example` to `.env.local` and set:
 | Variable | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | Public URL. Used for canonical, sitemap, robots, Open Graph and JSON-LD. |
-| `SENDGRID_API_KEY` | SendGrid API key with *Mail Send* permission (required). |
-| `CONTACT_TO_EMAIL` | Who receives inquiries. Comma-separated for several (required). |
-| `CONTACT_FROM_EMAIL` | A verified sender, or an address on an authenticated domain, in SendGrid (required). |
-| `CONTACT_WEBHOOK_URL` | Optional. Your AI voice-call platform's endpoint. Each inquiry is POSTed as JSON (`fullName`, `phone`, `phoneDigits`, `email`, `company`, `consent`, `submittedAt`) so it can place the call. |
+| `SENDGRID_API_KEY` | SendGrid API key with *Mail Send* permission. |
+| `CONTACT_FROM_EMAIL` | A verified sender, or an address on an authenticated domain, in SendGrid. |
+| `CONTACT_WEBHOOK_URL` | Your AI voice-call platform's endpoint. Each inquiry is POSTed as JSON (`fullName`, `phone`, `phoneDigits`, `email`, `company`, `consent`, `submittedAt`). This is where leads are stored and what triggers the call. |
+
+All three are required. Until they're set, `/api/contact` answers `503` and the form says online inquiries
+aren't connected yet. It never shows a fake success.
 
 How a submission flows:
 
 1. The visitor must tick the AI-call consent box (wording in `HERO.consent`, `lib/constants.ts`).
-2. `/api/contact` emails the lead through SendGrid and, at the same time, POSTs it to `CONTACT_WEBHOOK_URL`.
-   Both carry a consent record: the exact wording, a timestamp, the IP address and the user agent.
-3. When SendGrid accepts the email, the visitor is sent to `/thank-you`, which tells them to expect the call in 10–20 seconds.
+2. `/api/contact` sends a confirmation email through SendGrid **to the address the visitor entered** and, at the same
+   time, POSTs the lead to `CONTACT_WEBHOOK_URL`. The webhook payload carries a consent record: the exact wording,
+   a timestamp, the IP address and the user agent.
+3. When both succeed, the visitor is sent to `/thank-you`, which tells them to expect the call in 10–20 seconds.
+   If either fails, the form shows an error and the visitor can retry.
 
-Only a SendGrid failure fails the request, because the email is the lead of record. A webhook failure is logged and the
-visitor still sees the thank-you page. Until SendGrid is configured, `/api/contact` answers `503` and the form says
-online inquiries aren't connected yet. It never shows a fake success.
+The confirmation email does not repeat the name or company typed into the form, so the form can't be used to
+send attacker-written text to someone else's inbox. It only repeats the validated phone number.
 
 > Automated calls are regulated (for example the TCPA in the US). Have counsel review the consent wording before launch.
 

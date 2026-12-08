@@ -45,7 +45,7 @@ export default function ThankYouPage() {
             Thank You for Your Inquiry.
           </h1>
           <p className="rise mt-5 max-w-xl text-lg leading-relaxed text-muted">
-            We&apos;ve received your details and our team will be in touch to discuss a mystery shopping program designed
+            We&apos;ve received your details and sent a confirmation to your email. Our team will be in touch to discuss a mystery shopping program designed
             around your business needs.
           </p>
 
