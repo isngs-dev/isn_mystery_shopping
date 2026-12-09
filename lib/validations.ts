@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+/** Country codes offered next to the phone field. Add a row to offer another country. */
+export const COUNTRY_CODES = [
+  { dial: "+1", label: "US/CA" },
+  { dial: "+91", label: "IN" },
+] as const;
+
+/** E.164 number for the call platform: country code plus national digits, minus a leading trunk 0 (e.g. 098… in India). */
+export const toE164 = (countryCode: string, phone: string) => `${countryCode}${phone.replace(/\D/g, "").replace(/^0+/, "")}`;
+
 /** Shared by the inquiry form (client) and /api/contact (server). */
 export const contactSchema = z.object({
   fullName: z
@@ -7,15 +16,17 @@ export const contactSchema = z.object({
     .trim()
     .min(2, "Please enter your full name.")
     .max(100, "Please keep your name under 100 characters."),
+  countryCode: z.string().refine((v) => COUNTRY_CODES.some((c) => c.dial === v), "Please choose a country code."),
+  /** National number; the country code comes from countryCode. */
   phone: z
     .string()
     .trim()
     .min(1, "Please enter your phone number.")
-    .regex(/^\+?[\d\s().-]+$/, "Use digits, spaces, and + ( ) - only.")
+    .regex(/^[\d\s().-]+$/, "Enter the number without the country code, using digits, spaces, ( ) - only.")
     .refine((v) => {
-      const digits = v.replace(/\D/g, "").length;
-      return digits >= 7 && digits <= 15;
-    }, "Please enter a valid phone number (7–15 digits)."),
+      const digits = v.replace(/\D/g, "").replace(/^0+/, "").length;
+      return digits >= 6 && digits <= 13;
+    }, "Please enter a valid phone number."),
   email: z
     .string()
     .trim()

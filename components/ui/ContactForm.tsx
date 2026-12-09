@@ -6,14 +6,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, m } from "motion/react";
 import { AlertCircle, ArrowUpRight, Loader2 } from "lucide-react";
-import { contactSchema, type ContactData, type ContactInput } from "@/lib/validations";
+import { COUNTRY_CODES, contactSchema, type ContactData, type ContactInput } from "@/lib/validations";
 import { HERO } from "@/lib/constants";
 
 type Status = { state: "idle" } | { state: "error"; message: string };
 
 const FIELDS = [
-  { name: "fullName", label: "Full Name", type: "text", autoComplete: "name", placeholder: "Jane Smith", span: "" },
-  { name: "phone", label: "Phone Number", type: "tel", autoComplete: "tel", placeholder: "+1 555 000 0000", span: "", inputMode: "tel" },
+  { name: "fullName", label: "Full Name", type: "text", autoComplete: "name", placeholder: "Jane Smith", span: "xl:col-span-2" },
+  { name: "phone", label: "Phone Number", type: "tel", autoComplete: "tel-national", placeholder: "555 000 0000", span: "xl:col-span-2", inputMode: "tel" },
   { name: "email", label: "Business Email Address", type: "email", autoComplete: "email", placeholder: "jane@company.com", span: "sm:col-span-2 lg:col-span-1 xl:col-span-2" },
   { name: "company", label: "Company Name", type: "text", autoComplete: "organization", placeholder: "Your company", span: "sm:col-span-2 lg:col-span-1 xl:col-span-2" },
 ] as const;
@@ -34,7 +34,7 @@ export default function ContactForm() {
   } = useForm<ContactInput, unknown, ContactData>({
     resolver: zodResolver(contactSchema),
     mode: "onTouched",
-    defaultValues: { fullName: "", phone: "", email: "", company: "", website: "", startedAt: 1 },
+    defaultValues: { fullName: "", countryCode: COUNTRY_CODES[0].dial, phone: "", email: "", company: "", website: "", startedAt: 1 },
   });
 
   const onSubmit = async (data: ContactData) => {
@@ -80,20 +80,36 @@ export default function ContactForm() {
             <label htmlFor={f.name} className="mb-2 block text-[0.8rem] font-semibold text-charcoal">
               {f.label} <span className="text-forest/75" aria-hidden>*</span>
             </label>
-            <input
-              id={f.name}
-              type={f.type}
-              autoComplete={f.autoComplete}
-              inputMode={"inputMode" in f ? f.inputMode : undefined}
-              placeholder={f.placeholder}
-              aria-required="true"
-              aria-invalid={err ? true : undefined}
-              aria-describedby={err ? `${f.name}-error` : undefined}
-              {...register(f.name)}
-              className={`h-12 w-full rounded-xl border bg-ivory/70 px-4 text-[0.95rem] text-charcoal placeholder:text-charcoal/35 transition-[border-color,background-color,box-shadow] duration-200 outline-none hover:border-forest/30 focus:border-forest focus:bg-white focus:shadow-[0_0_0_4px_rgba(198,219,114,.45)] ${
-                err ? "border-[#b4432f] bg-[#fdf3f0]" : "border-line"
-              }`}
-            />
+            <div className="flex gap-2">
+              {f.name === "phone" && (
+                <select
+                  aria-label="Country code"
+                  autoComplete="tel-country-code"
+                  {...register("countryCode")}
+                  className="h-12 shrink-0 cursor-pointer rounded-xl border border-line bg-ivory/70 px-2.5 text-[0.95rem] text-charcoal transition-[border-color,background-color,box-shadow] duration-200 outline-none hover:border-forest/30 focus:border-forest focus:bg-white focus:shadow-[0_0_0_4px_rgba(198,219,114,.45)]"
+                >
+                  {COUNTRY_CODES.map((c) => (
+                    <option key={c.dial} value={c.dial}>
+                      {c.label} {c.dial}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <input
+                id={f.name}
+                type={f.type}
+                autoComplete={f.autoComplete}
+                inputMode={"inputMode" in f ? f.inputMode : undefined}
+                placeholder={f.placeholder}
+                aria-required="true"
+                aria-invalid={err ? true : undefined}
+                aria-describedby={err ? `${f.name}-error` : undefined}
+                {...register(f.name)}
+                className={`h-12 w-full min-w-0 rounded-xl border bg-ivory/70 px-4 text-[0.95rem] text-charcoal placeholder:text-charcoal/35 transition-[border-color,background-color,box-shadow] duration-200 outline-none hover:border-forest/30 focus:border-forest focus:bg-white focus:shadow-[0_0_0_4px_rgba(198,219,114,.45)] ${
+                  err ? "border-[#b4432f] bg-[#fdf3f0]" : "border-line"
+                }`}
+              />
+            </div>
             <AnimatePresence initial={false}>
               {err && (
                 <m.p

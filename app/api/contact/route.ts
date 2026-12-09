@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { contactSchema, isSpam } from "@/lib/validations";
+import { contactSchema, isSpam, toE164 } from "@/lib/validations";
 import { FAQ, HERO } from "@/lib/constants";
 
 // ponytail: in-memory per-instance rate limit; move to Redis/Upstash if deployed on many instances.
@@ -60,6 +60,7 @@ export async function POST(req: Request) {
   }
 
   const submittedAt = new Date().toISOString();
+  const phoneDigits = toE164(lead.countryCode, lead.phone);
   const consentRecord = {
     text: HERO.consent,
     agreedAt: submittedAt,
@@ -70,7 +71,7 @@ export async function POST(req: Request) {
   // the form can send mail to any address, so it must not carry text an abuser typed in. The phone is validated.
   const paragraphs = [
     "Thank you for contacting iSN Mystery Shopping. We've received your mystery shopping inquiry.",
-    `Our AI assistant will call you at ${lead.phone} within 10–20 seconds of your submission to learn more about your inquiry.`,
+    `Our AI assistant will call you at ${lead.countryCode} ${lead.phone} within 10–20 seconds of your submission to learn more about your inquiry.`,
     FAQ.items[4].a.replace(/^Simply submit your details through our inquiry form\.\s*/, ""),
     `When you submitted the form, you agreed to the following: "${HERO.consent}"`,
     "If you didn't submit this form, you can ignore this email.",
@@ -107,7 +108,7 @@ export async function POST(req: Request) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       ...lead,
-      phoneDigits: `${lead.phone.trim().startsWith("+") ? "+" : ""}${lead.phone.replace(/\D/g, "")}`,
+      phoneDigits,
       consent: consentRecord,
       source: "mystery-shopping-landing-page",
       submittedAt,
