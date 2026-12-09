@@ -103,9 +103,11 @@ export async function POST(req: Request) {
   });
 
   // Hand the lead to the AI voice-call platform, which places the call.
+  // Optional auth for the call platform, e.g. "Authorization" + "Bearer abc123", or "x-api-key" + "abc123".
+  const { CONTACT_WEBHOOK_AUTH_HEADER: authHeader, CONTACT_WEBHOOK_AUTH_VALUE: authValue } = process.env;
   const voiceCall = fetch(CONTACT_WEBHOOK_URL, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(authValue && { [authHeader || "Authorization"]: authValue }) },
     body: JSON.stringify({
       ...lead,
       phoneDigits,
