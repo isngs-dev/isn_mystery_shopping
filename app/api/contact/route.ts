@@ -110,14 +110,20 @@ export async function POST(req: Request) {
     headers: { "Content-Type": "application/json", ...(authValue && { [authHeader || "Authorization"]: authValue }) },
     body: JSON.stringify({
       ...lead,
+      phone: phoneDigits, // E.164, what dialers expect; the number as typed is in phoneNational.
+      phoneNational: lead.phone,
       phoneDigits,
       consent: consentRecord,
       source: "mystery-shopping-landing-page",
       submittedAt,
     }),
     signal: AbortSignal.timeout(8000),
-  }).then((res) => {
-    if (!res.ok) throw new Error(`Webhook responded ${res.status}`);
+  }).then(async (res) => {
+    if (!res.ok) {
+      // The platform's own reason (e.g. which field it rejected), trimmed so a large error page can't flood the response.
+      const reason = (await res.text().catch(() => "")).slice(0, 300);
+      throw new Error(`Webhook responded ${res.status}${reason ? ` – ${reason}` : ""}`);
+    }
   });
 
   const [emailResult, callResult] = await Promise.allSettled([email, voiceCall]);

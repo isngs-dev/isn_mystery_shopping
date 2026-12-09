@@ -19,7 +19,7 @@ Copy `.env.example` to `.env.local` and set:
 | `NEXT_PUBLIC_SITE_URL` | Public URL. Used for canonical, sitemap, robots, Open Graph and JSON-LD. |
 | `SENDGRID_API_KEY` | SendGrid API key with *Mail Send* permission. |
 | `CONTACT_FROM_EMAIL` | A verified sender, or an address on an authenticated domain, in SendGrid. |
-| `CONTACT_WEBHOOK_URL` | Your AI voice-call platform's endpoint. Each inquiry is POSTed as JSON (`fullName`, `countryCode`, `phone` (national number), `phoneDigits` (E.164, e.g. `+919876543210`), `email`, `company`, `consent`, `submittedAt`). This is where leads are stored and what triggers the call. |
+| `CONTACT_WEBHOOK_URL` | Your AI voice-call platform's endpoint. Each inquiry is POSTed as JSON (`fullName`, `countryCode`, `phone` and `phoneDigits` (both E.164, e.g. `+919876543210`), `phoneNational` (as typed), `email`, `company`, `consent`, `submittedAt`). This is where leads are stored and what triggers the call. |
 | `CONTACT_WEBHOOK_AUTH_HEADER` / `CONTACT_WEBHOOK_AUTH_VALUE` | Optional. Credentials the call platform requires, sent as a request header (name defaults to `Authorization`). E.g. value `Bearer abc123`, or header `x-api-key` with value `abc123`. A `voice-call: Webhook responded 401` failure means these are missing or wrong. |
 
 All three are required. Until they're set, `/api/contact` answers `503` and the form says online inquiries
