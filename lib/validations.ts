@@ -38,8 +38,8 @@ export const contactSchema = z.object({
     .trim()
     .min(2, "Please enter your company name.")
     .max(120, "Please keep the company name under 120 characters."),
-  /** Required opt-in to the automated AI voice call that follows a submission. */
-  consent: z.literal(true, { error: "Please agree to receive the call so we can follow up on your inquiry." }),
+  /** Opt-in to the automated AI voice call. Optional: without it the lead is still delivered, just not called. */
+  consent: z.boolean().default(false),
   /** Honeypot: hidden from people, bots tend to fill it. Checked by isSpam(), not here, so bots get no error hint. */
   website: z.string().max(500).optional(),
   /** Epoch ms when the form was rendered; submissions faster than a human are rejected. */

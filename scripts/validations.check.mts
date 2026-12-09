@@ -13,7 +13,8 @@ assert.ok(!contactSchema.safeParse({ ...ok, countryCode: "+999" }).success, "unk
 assert.ok(!contactSchema.safeParse({ ...ok, phone: "+1 555 010 2030" }).success, "country code typed in the number fails");
 assert.equal(toE164("+91", "098765 43210"), "+919876543210", "E.164 drops trunk 0");
 assert.equal(toE164("+1", "(555) 010-2030"), "+15550102030", "E.164 for US");
-assert.ok(!contactSchema.safeParse({ ...ok, consent: false }).success, "unticked consent fails");
+assert.equal(contactSchema.parse({ ...ok, consent: false }).consent, false, "unticked consent is allowed");
+assert.equal(contactSchema.parse({ ...ok, consent: undefined }).consent, false, "missing consent means no call");
 assert.ok(contactSchema.safeParse({ ...ok, website: "spam.com" }).success, "honeypot gives bots no validation hint");
 assert.ok(isSpam({ website: "spam.com", startedAt: 0 }, 60_000), "filled honeypot is spam");
 assert.ok(isSpam({ website: "", startedAt: 59_000 }, 60_000), "sub-human fill time is spam");

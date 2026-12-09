@@ -24,7 +24,10 @@ const NEXT_STEPS = [
   },
 ];
 
-export default function ThankYouPage() {
+export default async function ThankYouPage({ searchParams }: { searchParams: Promise<{ call?: string }> }) {
+  // "?call=no" when the visitor didn't consent to the AI call: no call is placed, so don't promise one.
+  const willCall = (await searchParams).call !== "no";
+  const steps = willCall ? NEXT_STEPS : NEXT_STEPS.slice(1);
   return (
     <div className="relative flex min-h-svh flex-col overflow-x-clip bg-ivory">
       <div aria-hidden className="grain pointer-events-none absolute inset-0 opacity-[0.05]" />
@@ -49,24 +52,26 @@ export default function ThankYouPage() {
             around your business needs.
           </p>
 
-          <div
-            role="status"
-            className="rise mt-10 flex items-center gap-5 rounded-2xl bg-forest p-5 text-ivory shadow-[0_24px_60px_-30px_rgba(18,59,50,.8)] sm:p-6"
-          >
-            <span className="relative grid size-12 shrink-0 place-items-center">
-              <span aria-hidden className="absolute inset-0 rounded-full bg-lime/40 motion-safe:animate-ping" />
-              <span className="relative grid size-12 place-items-center rounded-full bg-lime text-forest">
-                <PhoneCall className="size-5" strokeWidth={2.25} />
+          {willCall && (
+            <div
+              role="status"
+              className="rise mt-10 flex items-center gap-5 rounded-2xl bg-forest p-5 text-ivory shadow-[0_24px_60px_-30px_rgba(18,59,50,.8)] sm:p-6"
+            >
+              <span className="relative grid size-12 shrink-0 place-items-center">
+                <span aria-hidden className="absolute inset-0 rounded-full bg-lime/40 motion-safe:animate-ping" />
+                <span className="relative grid size-12 place-items-center rounded-full bg-lime text-forest">
+                  <PhoneCall className="size-5" strokeWidth={2.25} />
+                </span>
               </span>
-            </span>
-            <p className="leading-relaxed text-sage">
-              <strong className="block font-semibold text-ivory">Your phone is about to ring.</strong>
-              Our AI assistant will call you within 10–20 seconds.
-            </p>
-          </div>
+              <p className="leading-relaxed text-sage">
+                <strong className="block font-semibold text-ivory">Your phone is about to ring.</strong>
+                Our AI assistant will call you within 10–20 seconds.
+              </p>
+            </div>
+          )}
 
           <ol className="rise mt-12 space-y-6 border-t border-line pt-10">
-            {NEXT_STEPS.map((s, i) => (
+            {steps.map((s, i) => (
               <li key={s.title} className="flex gap-5">
                 <span className="grid size-9 shrink-0 place-items-center rounded-full border border-forest/20 font-display text-sm font-bold text-forest">
                   {i + 1}

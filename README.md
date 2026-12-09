@@ -19,7 +19,7 @@ Copy `.env.example` to `.env.local` and set:
 | `NEXT_PUBLIC_SITE_URL` | Public URL. Used for canonical, sitemap, robots, Open Graph and JSON-LD. |
 | `SENDGRID_API_KEY` | SendGrid API key with *Mail Send* permission. |
 | `CONTACT_FROM_EMAIL` | A verified sender, or an address on an authenticated domain, in SendGrid. |
-| `CONTACT_WEBHOOK_URL` | Your AI voice-call platform's endpoint. Each inquiry is POSTed as JSON (`fullName`, `countryCode`, `phone` and `phoneDigits` (both E.164, e.g. `+919876543210`), `phoneNational` (as typed), `email`, `company`, `consent`, `submittedAt`). This is where leads are stored and what triggers the call. |
+| `CONTACT_WEBHOOK_URL` | Your AI voice-call platform's endpoint. Each inquiry is POSTed as JSON (`fullName`, `countryCode`, `phone` and `phoneDigits` (both E.164, e.g. `+919876543210`), `phoneNational` (as typed), `email`, `company`, `call_consent` (`"yes"`/`"no"`), `consent` (audit record, only when ticked), `submittedAt`). This is where leads are stored; the platform calls only when `call_consent` is `"yes"`. |
 | `CONTACT_WEBHOOK_AUTH_HEADER` / `CONTACT_WEBHOOK_AUTH_VALUE` | Optional. Credentials the call platform requires, sent as a request header (name defaults to `Authorization`). E.g. value `Bearer abc123`, or header `x-api-key` with value `abc123`. A `voice-call: Webhook responded 401` failure means these are missing or wrong. |
 
 All three are required. Until they're set, `/api/contact` answers `503` and the form says online inquiries
@@ -27,11 +27,13 @@ aren't connected yet. It never shows a fake success.
 
 How a submission flows:
 
-1. The visitor must tick the AI-call consent box (wording in `HERO.consent`, `lib/constants.ts`).
+1. The visitor may tick the AI-call consent box (wording in `HERO.consent`, `lib/constants.ts`). It is optional:
+   without it the lead is still delivered and emailed, but `call_consent` is `"no"`, so no call is placed.
 2. `/api/contact` sends a confirmation email through SendGrid **to the address the visitor entered** and, at the same
-   time, POSTs the lead to `CONTACT_WEBHOOK_URL`. The webhook payload carries a consent record: the exact wording,
-   a timestamp, the IP address and the user agent.
-3. When both succeed, the visitor is sent to `/thank-you`, which tells them to expect the call in 10–20 seconds.
+   time, POSTs the lead to `CONTACT_WEBHOOK_URL`. When the box is ticked, the payload carries `call_consent: "yes"`
+   and a consent record: the exact wording, a timestamp, the IP address and the user agent.
+3. When both succeed, the visitor is sent to `/thank-you`, which tells them to expect the call in 10–20 seconds
+   (or `/thank-you?call=no`, which leaves the call out, when they didn't tick the box).
    If either fails, the form shows an error and the visitor can retry.
 
 The confirmation email does not repeat the name or company typed into the form, so the form can't be used to

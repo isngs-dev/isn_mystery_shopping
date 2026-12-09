@@ -34,7 +34,7 @@ export default function ContactForm() {
   } = useForm<ContactInput, unknown, ContactData>({
     resolver: zodResolver(contactSchema),
     mode: "onTouched",
-    defaultValues: { fullName: "", countryCode: COUNTRY_CODES[0].dial, phone: "", email: "", company: "", website: "", startedAt: 1 },
+    defaultValues: { fullName: "", countryCode: COUNTRY_CODES[0].dial, phone: "", email: "", company: "", consent: false, website: "", startedAt: 1 },
   });
 
   const onSubmit = async (data: ContactData) => {
@@ -51,7 +51,8 @@ export default function ContactForm() {
         errors?: Partial<Record<keyof ContactInput, string[]>>;
       };
       if (res.ok && json.ok) {
-        router.push("/thank-you");
+        // Without call consent, the thank-you page must not say the phone is about to ring.
+        router.push(data.consent ? "/thank-you" : "/thank-you?call=no");
         // Keep the button in its sending state until the thank-you page replaces the form.
         return new Promise<void>(() => {});
       }
@@ -127,40 +128,13 @@ export default function ContactForm() {
         );
       })}
 
-      <div className="sm:col-span-2 lg:col-span-1 xl:col-span-2">
-        <label
-          htmlFor="consent"
-          className={`flex cursor-pointer gap-3 rounded-xl border p-3.5 text-[0.8rem] leading-relaxed text-charcoal/80 transition-colors ${
-            errors.consent ? "border-[#b4432f] bg-[#fdf3f0]" : "border-line bg-ivory/50 hover:border-forest/30"
-          }`}
-        >
-          <input
-            id="consent"
-            type="checkbox"
-            aria-required="true"
-            aria-invalid={errors.consent ? true : undefined}
-            aria-describedby={errors.consent ? "consent-error" : undefined}
-            {...register("consent")}
-            className="mt-0.5 size-[18px] shrink-0 cursor-pointer accent-forest"
-          />
-          <span>
-            {HERO.consent} <span className="text-forest/75" aria-hidden>*</span>
-          </span>
-        </label>
-        <AnimatePresence initial={false}>
-          {errors.consent && (
-            <m.p
-              id="consent-error"
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden pt-1.5 text-[0.8rem] font-medium text-[#a33a27]"
-            >
-              {errors.consent.message}
-            </m.p>
-          )}
-        </AnimatePresence>
-      </div>
+      <label
+        htmlFor="consent"
+        className="flex cursor-pointer gap-3 rounded-xl border border-line bg-ivory/50 p-3.5 text-[0.8rem] leading-relaxed text-charcoal/80 transition-colors hover:border-forest/30 sm:col-span-2 lg:col-span-1 xl:col-span-2"
+      >
+        <input id="consent" type="checkbox" {...register("consent")} className="mt-0.5 size-[18px] shrink-0 cursor-pointer accent-forest" />
+        <span>{HERO.consent}</span>
+      </label>
 
       {/* Honeypot: visually hidden and skipped by keyboard / assistive tech. */}
       <div aria-hidden className="absolute -left-[9999px] h-px w-px overflow-hidden">

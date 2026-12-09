@@ -71,9 +71,11 @@ export async function POST(req: Request) {
   // the form can send mail to any address, so it must not carry text an abuser typed in. The phone is validated.
   const paragraphs = [
     "Thank you for contacting iSN Mystery Shopping. We've received your mystery shopping inquiry.",
-    `Our AI assistant will call you at ${lead.countryCode} ${lead.phone} within 10–20 seconds of your submission to learn more about your inquiry.`,
+    ...(lead.consent
+      ? [`Our AI assistant will call you at ${lead.countryCode} ${lead.phone} within 10–20 seconds of your submission to learn more about your inquiry.`]
+      : []),
     FAQ.items[4].a.replace(/^Simply submit your details through our inquiry form\.\s*/, ""),
-    `When you submitted the form, you agreed to the following: "${HERO.consent}"`,
+    ...(lead.consent ? [`When you submitted the form, you agreed to the following: "${HERO.consent}"`] : []),
     "If you didn't submit this form, you can ignore this email.",
   ];
 
@@ -113,7 +115,9 @@ export async function POST(req: Request) {
       phone: phoneDigits, // E.164, what dialers expect; the number as typed is in phoneNational.
       phoneNational: lead.phone,
       phoneDigits,
-      consent: consentRecord,
+      // The platform calls only when this is "yes". The audit record goes along only when the visitor ticked the box.
+      call_consent: lead.consent ? "yes" : "no",
+      consent: lead.consent ? consentRecord : undefined,
       source: "mystery-shopping-landing-page",
       submittedAt,
     }),
@@ -132,7 +136,7 @@ export async function POST(req: Request) {
   if (emailResult.status === "rejected") failed.push(`email: ${(emailResult.reason as Error).message}`);
   if (callResult.status === "rejected") failed.push(`voice-call: ${(callResult.reason as Error).message}`);
   failed.forEach((f) => console.error(`[contact] Delivery failed – ${f}`));
-  // Either failure fails the request: the thank-you page promises both the email and the call.
+  // Either failure fails the request: the webhook is where the lead lands (and what places the call), and the thank-you page promises the email.
   // ponytail: a retry may repeat whichever half succeeded; add idempotency keys if that becomes a problem.
   if (failed.length) {
     return NextResponse.json(
