@@ -8,6 +8,7 @@ import { AnimatePresence, m } from "motion/react";
 import { AlertCircle, ArrowUpRight, Loader2 } from "lucide-react";
 import { COUNTRY_CODES, contactSchema, type ContactData, type ContactInput } from "@/lib/validations";
 import { HERO } from "@/lib/constants";
+import BookingDialog from "@/components/ui/BookingDialog";
 
 type Status = { state: "idle" } | { state: "error"; message: string };
 
@@ -21,6 +22,7 @@ const FIELDS = [
 export default function ContactForm() {
   const router = useRouter();
   const [status, setStatus] = useState<Status>({ state: "idle" });
+  const [sent, setSent] = useState<ContactData>();
   const startedAt = useRef(0);
   useEffect(() => {
     startedAt.current = Date.now();
@@ -51,8 +53,7 @@ export default function ContactForm() {
         errors?: Partial<Record<keyof ContactInput, string[]>>;
       };
       if (res.ok && json.ok) {
-        // Without call consent, the thank-you page must not say the phone is about to ring.
-        router.push(data.consent ? "/thank-you" : "/thank-you?call=no");
+        setSent(data); // opens the booking pop-up; it sends the visitor on to the thank-you page
         // Keep the button in its sending state until the thank-you page replaces the form.
         return new Promise<void>(() => {});
       }
@@ -65,6 +66,14 @@ export default function ContactForm() {
     } catch {
       setStatus({ state: "error", message: "We couldn't reach the server. Check your connection and try again." });
     }
+  };
+
+  const finish = (bookedStart?: string) => {
+    const params = new URLSearchParams();
+    // Without call consent, the thank-you page must not say the phone is about to ring.
+    if (!sent?.consent) params.set("call", "no");
+    if (bookedStart) params.set("booked", bookedStart);
+    router.push(`/thank-you${params.size ? `?${params}` : ""}`);
   };
 
   return (
@@ -168,6 +177,7 @@ export default function ContactForm() {
           {isSubmitting ? <Loader2 className="size-4 animate-spin" /> : <ArrowUpRight className="size-[18px]" strokeWidth={2.25} />}
         </span>
       </button>
+      {sent && <BookingDialog lead={sent} onFinish={finish} />}
     </form>
   );
 }

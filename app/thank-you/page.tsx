@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Check, PhoneCall } from "lucide-react";
+import { CalendarCheck, Check, PhoneCall } from "lucide-react";
 import { FAQ, SITE } from "@/lib/constants";
 import Logo from "@/components/layout/Logo";
 import { ButtonArrow, buttonClasses } from "@/components/ui/Button";
@@ -24,9 +24,23 @@ const NEXT_STEPS = [
   },
 ];
 
-export default async function ThankYouPage({ searchParams }: { searchParams: Promise<{ call?: string }> }) {
+export default async function ThankYouPage({ searchParams }: { searchParams: Promise<{ call?: string; booked?: string }> }) {
+  const { call, booked } = await searchParams;
   // "?call=no" when the visitor didn't consent to the AI call: no call is placed, so don't promise one.
-  const willCall = (await searchParams).call !== "no";
+  const willCall = call !== "no";
+  // "?booked=<ISO time>" when they booked a call in the scheduling pop-up.
+  const bookedAt =
+    booked && !Number.isNaN(Date.parse(booked))
+      ? new Date(booked).toLocaleString("en-US", {
+          timeZone: "America/New_York",
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+          hour: "numeric",
+          minute: "2-digit",
+          timeZoneName: "short",
+        })
+      : undefined;
   const steps = willCall ? NEXT_STEPS : NEXT_STEPS.slice(1);
   return (
     <div className="relative flex min-h-svh flex-col overflow-x-clip bg-ivory">
@@ -66,6 +80,20 @@ export default async function ThankYouPage({ searchParams }: { searchParams: Pro
               <p className="leading-relaxed text-sage">
                 <strong className="block font-semibold text-ivory">Your phone is about to ring.</strong>
                 Our AI assistant will call you within 10–20 seconds.
+              </p>
+            </div>
+          )}
+
+          {bookedAt && (
+            <div role="status" className={`rise ${willCall ? "mt-4" : "mt-10"} flex items-center gap-5 rounded-2xl border border-line bg-white p-5 sm:p-6`}>
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-lime-soft text-forest">
+                <CalendarCheck className="size-5" strokeWidth={2.25} />
+              </span>
+              <p className="leading-relaxed text-muted">
+                <strong className="block font-semibold text-charcoal">
+                  Your call is booked for {bookedAt}.
+                </strong>
+                A calendar invite with the meeting link is on its way to your email.
               </p>
             </div>
           )}

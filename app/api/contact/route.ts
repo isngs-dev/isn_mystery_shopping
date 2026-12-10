@@ -1,26 +1,45 @@
 import { NextResponse } from "next/server";
 import { contactSchema, isSpam, toE164 } from "@/lib/validations";
 import { FAQ, HERO } from "@/lib/constants";
-
-// ponytail: in-memory per-instance rate limit; move to Redis/Upstash if deployed on many instances.
-const hits = new Map<string, number[]>();
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_PER_WINDOW = 5;
-
-function rateLimited(ip: string) {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > MAX_PER_WINDOW;
-}
+import { clientIp, rateLimited } from "@/lib/rate-limit";
 
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
+/** Admin who is notified of every inquiry, whether or not a call is booked. */
+const ADMIN_EMAIL = process.env.CONTACT_ADMIN_EMAIL || "kaustubh.b1@isngs.com";
+
+/** Plain-text + HTML email through SendGrid, one paragraph per entry. SendGrid answers 202 Accepted on success. */
+async function sendEmail(mail: { to: string; subject: string; paragraphs: string[]; replyTo?: string }) {
+  const { SENDGRID_API_KEY, CONTACT_FROM_EMAIL } = process.env;
+  const res = await fetch("https://api.sendgrid.com/v3/mail/send", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${SENDGRID_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      personalizations: [{ to: [{ email: mail.to }] }],
+      from: { email: CONTACT_FROM_EMAIL, name: "iSN Mystery Shopping" },
+      ...(mail.replyTo && { reply_to: { email: mail.replyTo } }),
+      subject: mail.subject,
+      content: [
+        { type: "text/plain", value: mail.paragraphs.join("\n\n") },
+        {
+          type: "text/html",
+          value: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#202722;max-width:560px">${mail.paragraphs
+            .map((p) => `<p>${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)
+            .join("")}</div>`,
+        },
+      ],
+    }),
+  });
+  if (!res.ok) {
+    console.error(`[contact] SendGrid error body: ${await res.text()}`);
+    throw new Error(`SendGrid responded ${res.status}`);
+  }
+}
+
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (rateLimited(ip)) {
+  const ip = clientIp(req);
+  if (rateLimited(`contact:${ip}`)) {
     return NextResponse.json({ ok: false, message: "Too many requests. Please try again in a few minutes." }, { status: 429 });
   }
 
@@ -79,29 +98,26 @@ export async function POST(req: Request) {
     "If you didn't submit this form, you can ignore this email.",
   ];
 
-  const email = fetch("https://api.sendgrid.com/v3/mail/send", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${SENDGRID_API_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      personalizations: [{ to: [{ email: lead.email }] }],
-      from: { email: CONTACT_FROM_EMAIL, name: "iSN Mystery Shopping" },
-      subject: "We've received your inquiry – iSN Mystery Shopping",
-      content: [
-        { type: "text/plain", value: paragraphs.join("\n\n") },
-        {
-          type: "text/html",
-          value: `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6;color:#202722;max-width:560px">${paragraphs
-            .map((p) => `<p>${escapeHtml(p)}</p>`)
-            .join("")}</div>`,
-        },
-      ],
-    }),
-  }).then(async (res) => {
-    // SendGrid answers 202 Accepted on success.
-    if (!res.ok) {
-      console.error(`[contact] SendGrid error body: ${await res.text()}`);
-      throw new Error(`SendGrid responded ${res.status}`);
-    }
+  const email = sendEmail({ to: lead.email, subject: "We've received your inquiry – iSN Mystery Shopping", paragraphs });
+
+  // Notification to the admin. Free text is fine here: this always goes to our own fixed address.
+  const adminEmail = sendEmail({
+    to: ADMIN_EMAIL,
+    replyTo: lead.email,
+    subject: `New inquiry: ${lead.company} – iSN Mystery Shopping`,
+    paragraphs: [
+      "A new mystery shopping inquiry was submitted on the website.",
+      [
+        `Name: ${lead.fullName}`,
+        `Company: ${lead.company}`,
+        `Email: ${lead.email}`,
+        `Phone: ${phoneDigits}`,
+        `AI call consent: ${lead.consent ? "Yes, the AI assistant is calling them now" : "No, they won't be called"}`,
+        `Submitted: ${new Date(submittedAt).toLocaleString("en-US", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })} IST`,
+      ].join("\n"),
+      "They can also book a call in the next step. Booked calls appear on your Google Calendar.",
+      "Reply to this email to answer them directly.",
+    ],
   });
 
   // Hand the lead to the AI voice-call platform, which places the call.
@@ -130,13 +146,15 @@ export async function POST(req: Request) {
     }
   });
 
-  const [emailResult, callResult] = await Promise.allSettled([email, voiceCall]);
+  const [emailResult, adminResult, callResult] = await Promise.allSettled([email, adminEmail, voiceCall]);
   // Short, secret-free reasons, also returned to the browser so a failure can be diagnosed from the Network tab.
   const failed: string[] = [];
   if (emailResult.status === "rejected") failed.push(`email: ${(emailResult.reason as Error).message}`);
+  if (adminResult.status === "rejected") failed.push(`admin-email: ${(adminResult.reason as Error).message}`);
   if (callResult.status === "rejected") failed.push(`voice-call: ${(callResult.reason as Error).message}`);
   failed.forEach((f) => console.error(`[contact] Delivery failed – ${f}`));
-  // Either failure fails the request: the webhook is where the lead lands (and what places the call), and the thank-you page promises the email.
+  // Any failure fails the request: the webhook is where the lead lands (and what places the call), the thank-you page
+  // promises the confirmation email, and the admin must hear about every inquiry.
   // ponytail: a retry may repeat whichever half succeeded; add idempotency keys if that becomes a problem.
   if (failed.length) {
     return NextResponse.json(
