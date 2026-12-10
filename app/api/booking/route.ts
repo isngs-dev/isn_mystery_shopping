@@ -2,16 +2,15 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { contactSchema, toE164 } from "@/lib/validations";
 import { isFree, slotEnd, slotGrid } from "@/lib/booking";
-import { busyTimes, calendarConfigured, createEvent } from "@/lib/google-calendar";
+import { addMeetingToRow, busyTimes, createEvent, googleConfigured, sheetConfigured } from "@/lib/google";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
-import { sendToSheet, sheetConfigured } from "@/lib/sheet";
 
 const notConfigured = () =>
   NextResponse.json({ ok: false, code: "NOT_CONFIGURED", message: "Online booking isn't available right now." }, { status: 503 });
 
 /** Open slots: the schedule grid minus whatever is busy on Kaustubh's calendar. */
 export async function GET(req: Request) {
-  if (!calendarConfigured()) return notConfigured();
+  if (!googleConfigured()) return notConfigured();
   if (rateLimited(`slots:${clientIp(req)}`, 30)) {
     return NextResponse.json({ ok: false, message: "Too many requests. Please try again in a few minutes." }, { status: 429 });
   }
@@ -33,7 +32,7 @@ const bookingSchema = contactSchema.pick({ fullName: true, countryCode: true, ph
 });
 
 export async function POST(req: Request) {
-  if (!calendarConfigured()) return notConfigured();
+  if (!googleConfigured()) return notConfigured();
   if (rateLimited(`booking:${clientIp(req)}`)) {
     return NextResponse.json({ ok: false, message: "Too many requests. Please try again in a few minutes." }, { status: 429 });
   }
@@ -68,7 +67,7 @@ export async function POST(req: Request) {
     });
     if (leadId && sheetConfigured()) {
       // The meeting is already booked, so a failure here is logged rather than shown to the visitor.
-      await sendToSheet({ action: "meeting", id: leadId, meetingStart: start, meetingLink: event.hangoutLink ?? event.htmlLink }).catch((e) =>
+      await addMeetingToRow(leadId, start, event.hangoutLink ?? event.htmlLink).catch((e) =>
         console.error(`[booking] Saving meeting to the sheet failed – ${(e as Error).message}`),
       );
     }

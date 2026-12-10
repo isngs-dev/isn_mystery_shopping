@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { contactSchema, isSpam, toE164 } from "@/lib/validations";
 import { FAQ, HERO } from "@/lib/constants";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
-import { sendToSheet, sheetConfigured } from "@/lib/sheet";
+import { addLeadRow, sheetConfigured } from "@/lib/google";
 
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -147,11 +147,10 @@ export async function POST(req: Request) {
     }
   });
 
-  // A row in the leads Google Sheet (scripts/google-sheet-sync.gs). The id lets the booking step fill in the meeting.
+  // A row in the leads Google Sheet (GOOGLE_SHEET_ID). The id lets the booking step fill in the meeting.
   const leadId = crypto.randomUUID();
   const sheetRow = sheetConfigured()
-    ? sendToSheet({
-        action: "add",
+    ? addLeadRow({
         id: leadId,
         submittedAt,
         fullName: lead.fullName,

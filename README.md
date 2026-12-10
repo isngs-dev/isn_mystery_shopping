@@ -42,7 +42,7 @@ send attacker-written text to someone else's inbox. It only repeats the validate
 
 > Automated calls are regulated (for example the TCPA in the US). Have counsel review the consent wording before launch.
 
-### Call booking pop-up (Google Calendar)
+### Call booking pop-up and leads sheet (Google)
 
 After the inquiry is sent, a pop-up offers 30-minute calls from Kaustubh's free slots, shown in US Eastern Time,
 plus "No, just send me an email". Booking creates the event on his calendar with a Google Meet link, and
@@ -51,48 +51,35 @@ Google emails the invite to the visitor. The slots are the hours in `SCHEDULE` (
 including bookings made through his Google appointment page. Google has no API for appointment-schedule settings,
 so if his hours change there, change `SCHEDULE` too.
 
-Until the three `GOOGLE_*` variables are set, the pop-up only offers the email option, so it is safe to deploy first.
+Every submission is also added as a row in the leads Google Sheet's first tab: time submitted (IST), name, company,
+email, phone with country code, AI-call consent and a lead ID. When the visitor books a call, the same row gets the
+meeting time (Eastern) and Google Meet link. The website writes through the Google Sheets API with the same Google
+sign-in, so no Apps Script or public sharing is needed. The header row is written if row 1 is empty; columns A–I are
+used, so keep your own notes in column J onwards. Values are stored exactly as typed, so a formula entered as a
+name is never run.
+
+Until the three `GOOGLE_*` sign-in variables are set, the pop-up only offers the email option, and until
+`GOOGLE_SHEET_ID` is also set, nothing is written to the sheet, so it is safe to deploy first. Once the sheet is set
+up, a failed write fails the submission like the emails do, so the sheet never misses a lead.
 
 One-time setup:
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Google Calendar API**
-   (APIs & Services → Library).
+   and the **Google Sheets API** (APIs & Services → Library).
 2. Configure the **OAuth consent screen**. Choose **Internal** if Kaustubh's account is in your Google Workspace.
    Otherwise choose External and **publish** the app, because refresh tokens from an app in *Testing* expire after 7 days.
 3. Under **Credentials**, create an **OAuth client ID** of type *Web application* with the authorized redirect URI
    `https://developers.google.com/oauthplayground`. Note the client ID and secret.
-4. Open the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground). In the gear menu, tick
+4. Make sure Kaustubh's account can **edit** the leads sheet (Share → add him as Editor), since the site writes as him.
+5. Open the [OAuth 2.0 Playground](https://developers.google.com/oauthplayground). In the gear menu, tick
    *Use your own OAuth credentials* and paste the client ID and secret. In step 1, enter the scopes
-   `https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.freebusy`, click
-   **Authorize APIs** and sign in **as Kaustubh**. In step 2, click **Exchange authorization code for tokens** and
-   copy the **refresh token**.
-5. In Vercel, add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REFRESH_TOKEN` (Production), then redeploy.
-   `GOOGLE_CALENDAR_ID` is optional and defaults to his primary calendar.
-
-### Leads Google Sheet (Apps Script)
-
-Every submission is added as a row in the leads sheet: time submitted, name, company, email, phone with country code,
-and AI-call consent. When the visitor books a call, the same row gets the meeting time and Google Meet link. The
-website posts these straight to an Apps Script web app attached to the sheet (`scripts/google-sheet-sync.gs`), so the
-row appears as soon as the form is sent. Until `SHEET_WEBHOOK_URL` and `SHEET_WEBHOOK_TOKEN` are set, nothing is
-sent and the form works as before. Once they are set, a failed save fails the submission like the emails do, so the
-sheet never misses a lead.
-
-One-time setup:
-
-1. Open the sheet → **Extensions → Apps Script**. Replace the contents of `Code.gs` with `scripts/google-sheet-sync.gs`
-   and save.
-2. **Project Settings** (gear) → **Script properties** → add `SHEET_WEBHOOK_TOKEN` with a long random string.
-3. **Deploy → New deployment** → type **Web app**, *Execute as*: **Me**, *Who has access*: **Anyone** → **Deploy**.
-   Approve the permissions; for your own script, "Google hasn't verified this app" is expected (**Advanced → Go to …**).
-   Copy the web app URL (ends in `/exec`).
-4. In Vercel, add `SHEET_WEBHOOK_URL` (the `/exec` URL) and `SHEET_WEBHOOK_TOKEN` (the same random string), Production,
-   and redeploy.
-
-The script writes a header row into the first tab if row 1 is empty, then adds each lead below the last row. It fills
-columns A–I; keep your own notes in column J onwards. "Anyone" access is needed for the website to reach the script;
-the token is what stops anyone else from adding rows, so keep it out of chat and the code. After changing the script
-later, publish it again: **Deploy → Manage deployments → Edit → Version: New version** (the URL stays the same).
+   `https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.freebusy https://www.googleapis.com/auth/spreadsheets`,
+   click **Authorize APIs** and sign in **as Kaustubh**, ticking every permission. In step 2, click
+   **Exchange authorization code for tokens** and copy the **refresh token**. (A token made earlier without the
+   spreadsheets scope can't write to the sheet: make a new one.)
+6. In Vercel, add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` and `GOOGLE_SHEET_ID` (the part of
+   the sheet's link between `/d/` and `/edit`), Production, then redeploy. `GOOGLE_CALENDAR_ID` is optional and
+   defaults to his primary calendar.
 
 ## Where things live
 
@@ -102,8 +89,8 @@ later, publish it again: **Deploy → Manage deployments → Edit → Version: N
 - **Photography**: Unsplash URLs in `lib/constants.ts`. To use your own photos, put them in `public/images/`, point the `src` values at them, and remove the `remotePatterns` entry in `next.config.ts`.
 - **SEO**: metadata in `app/layout.tsx`; JSON-LD (Organization, WebSite, Service, FAQPage) in `lib/seo.ts`; `app/robots.ts`, `app/sitemap.ts`, `app/opengraph-image.tsx`.
 - **Thank-you page**: `app/thank-you/page.tsx` (noindex, not in the sitemap).
-- **Booking API**: `app/api/booking/route.ts` (GET open slots, POST book one); Google calls in `lib/google-calendar.ts`; pop-up in `components/ui/BookingDialog.tsx`.
-- **Leads sheet**: `lib/sheet.ts` (sending), `scripts/google-sheet-sync.gs` (the sheet's Apps Script).
+- **Booking API**: `app/api/booking/route.ts` (GET open slots, POST book one); pop-up in `components/ui/BookingDialog.tsx`.
+- **Google Calendar and leads sheet**: `lib/google.ts`.
 - **Inquiry API**: `app/api/contact/route.ts`. It validates with the shared schema in `lib/validations.ts`, uses a honeypot plus a minimum fill time to catch spam, and rate-limits each IP in memory (move this to Redis if you run several instances).
 
 ## Note for this Windows machine
