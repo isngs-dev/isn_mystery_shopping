@@ -4,6 +4,7 @@ import { contactSchema, toE164 } from "@/lib/validations";
 import { isFree, slotEnd, slotGrid } from "@/lib/booking";
 import { busyTimes, calendarConfigured, createEvent } from "@/lib/google-calendar";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
+import { sendToSheet, sheetConfigured } from "@/lib/sheet";
 
 const notConfigured = () =>
   NextResponse.json({ ok: false, code: "NOT_CONFIGURED", message: "Online booking isn't available right now." }, { status: 503 });
@@ -27,6 +28,8 @@ export async function GET(req: Request) {
 
 const bookingSchema = contactSchema.pick({ fullName: true, countryCode: true, phone: true, email: true, company: true }).extend({
   start: z.string().max(40),
+  /** From /api/contact, so the meeting lands on the same row in the leads sheet. */
+  leadId: z.uuid().optional(),
 });
 
 export async function POST(req: Request) {
@@ -40,7 +43,7 @@ export async function POST(req: Request) {
   if (!parsed.success || !slotGrid().includes(parsed.data.start)) {
     return NextResponse.json({ ok: false, code: "SLOT_INVALID", message: "Please pick one of the available times." }, { status: 422 });
   }
-  const { start, ...lead } = parsed.data;
+  const { start, leadId, ...lead } = parsed.data;
   const end = slotEnd(start);
 
   try {
@@ -48,7 +51,7 @@ export async function POST(req: Request) {
     if (!isFree(start, await busyTimes(start, end))) {
       return NextResponse.json({ ok: false, code: "SLOT_TAKEN", message: "That time was just taken. Please pick another." }, { status: 409 });
     }
-    await createEvent({
+    const event = await createEvent({
       start,
       end,
       summary: "Mystery shopping call – iSN Mystery Shopping",
@@ -63,6 +66,12 @@ export async function POST(req: Request) {
       ].join("\n"),
       attendee: { email: lead.email, displayName: lead.fullName },
     });
+    if (leadId && sheetConfigured()) {
+      // The meeting is already booked, so a failure here is logged rather than shown to the visitor.
+      await sendToSheet({ action: "meeting", id: leadId, meetingStart: start, meetingLink: event.hangoutLink ?? event.htmlLink }).catch((e) =>
+        console.error(`[booking] Saving meeting to the sheet failed – ${(e as Error).message}`),
+      );
+    }
     return NextResponse.json({ ok: true, start });
   } catch (e) {
     console.error(`[booking] Booking failed – ${(e as Error).message}`);

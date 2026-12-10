@@ -22,7 +22,7 @@ const FIELDS = [
 export default function ContactForm() {
   const router = useRouter();
   const [status, setStatus] = useState<Status>({ state: "idle" });
-  const [sent, setSent] = useState<ContactData>();
+  const [sent, setSent] = useState<ContactData & { leadId?: string }>();
   const startedAt = useRef(0);
   useEffect(() => {
     startedAt.current = Date.now();
@@ -49,11 +49,12 @@ export default function ContactForm() {
       });
       const json = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
+        leadId?: string;
         message?: string;
         errors?: Partial<Record<keyof ContactInput, string[]>>;
       };
       if (res.ok && json.ok) {
-        setSent(data); // opens the booking pop-up; it sends the visitor on to the thank-you page
+        setSent({ ...data, leadId: json.leadId }); // opens the booking pop-up; it sends the visitor on to the thank-you page
         // Keep the button in its sending state until the thank-you page replaces the form.
         return new Promise<void>(() => {});
       }

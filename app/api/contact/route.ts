@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { contactSchema, isSpam, toE164 } from "@/lib/validations";
 import { FAQ, HERO } from "@/lib/constants";
 import { clientIp, rateLimited } from "@/lib/rate-limit";
+import { sendToSheet, sheetConfigured } from "@/lib/sheet";
 
 const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -146,15 +147,31 @@ export async function POST(req: Request) {
     }
   });
 
-  const [emailResult, adminResult, callResult] = await Promise.allSettled([email, adminEmail, voiceCall]);
+  // A row in the leads Google Sheet (scripts/google-sheet-sync.gs). The id lets the booking step fill in the meeting.
+  const leadId = crypto.randomUUID();
+  const sheetRow = sheetConfigured()
+    ? sendToSheet({
+        action: "add",
+        id: leadId,
+        submittedAt,
+        fullName: lead.fullName,
+        company: lead.company,
+        email: lead.email,
+        phone: phoneDigits,
+        callConsent: lead.consent,
+      })
+    : Promise.resolve();
+
+  const [emailResult, adminResult, callResult, sheetResult] = await Promise.allSettled([email, adminEmail, voiceCall, sheetRow]);
   // Short, secret-free reasons, also returned to the browser so a failure can be diagnosed from the Network tab.
   const failed: string[] = [];
   if (emailResult.status === "rejected") failed.push(`email: ${(emailResult.reason as Error).message}`);
   if (adminResult.status === "rejected") failed.push(`admin-email: ${(adminResult.reason as Error).message}`);
   if (callResult.status === "rejected") failed.push(`voice-call: ${(callResult.reason as Error).message}`);
+  if (sheetResult.status === "rejected") failed.push(`sheet: ${(sheetResult.reason as Error).message}`);
   failed.forEach((f) => console.error(`[contact] Delivery failed – ${f}`));
   // Any failure fails the request: the webhook is where the lead lands (and what places the call), the thank-you page
-  // promises the confirmation email, and the admin must hear about every inquiry.
+  // promises the confirmation email, and the admin and the leads sheet must get every inquiry.
   // ponytail: a retry may repeat whichever half succeeded; add idempotency keys if that becomes a problem.
   if (failed.length) {
     return NextResponse.json(
@@ -163,5 +180,6 @@ export async function POST(req: Request) {
     );
   }
 
-  return NextResponse.json({ ok: true });
+  // leadId lets the booking step add the meeting to this row.
+  return NextResponse.json({ ok: true, leadId });
 }

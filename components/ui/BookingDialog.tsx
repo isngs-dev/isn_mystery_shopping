@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertCircle, ArrowRight, Loader2 } from "lucide-react";
 import type { ContactData } from "@/lib/validations";
 
-type Lead = Pick<ContactData, "fullName" | "countryCode" | "phone" | "email" | "company">;
+type Lead = Pick<ContactData, "fullName" | "countryCode" | "phone" | "email" | "company"> & { leadId?: string };
 
 // Always shown in US Eastern Time, whatever the visitor's own time zone.
 const timeZone = "America/New_York";

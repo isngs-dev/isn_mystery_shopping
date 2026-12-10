@@ -69,6 +69,31 @@ One-time setup:
 5. In Vercel, add `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REFRESH_TOKEN` (Production), then redeploy.
    `GOOGLE_CALENDAR_ID` is optional and defaults to his primary calendar.
 
+### Leads Google Sheet (Apps Script)
+
+Every submission is added as a row in the leads sheet: time submitted, name, company, email, phone with country code,
+and AI-call consent. When the visitor books a call, the same row gets the meeting time and Google Meet link. The
+website posts these straight to an Apps Script web app attached to the sheet (`scripts/google-sheet-sync.gs`), so the
+row appears as soon as the form is sent. Until `SHEET_WEBHOOK_URL` and `SHEET_WEBHOOK_TOKEN` are set, nothing is
+sent and the form works as before. Once they are set, a failed save fails the submission like the emails do, so the
+sheet never misses a lead.
+
+One-time setup:
+
+1. Open the sheet → **Extensions → Apps Script**. Replace the contents of `Code.gs` with `scripts/google-sheet-sync.gs`
+   and save.
+2. **Project Settings** (gear) → **Script properties** → add `SHEET_WEBHOOK_TOKEN` with a long random string.
+3. **Deploy → New deployment** → type **Web app**, *Execute as*: **Me**, *Who has access*: **Anyone** → **Deploy**.
+   Approve the permissions; for your own script, "Google hasn't verified this app" is expected (**Advanced → Go to …**).
+   Copy the web app URL (ends in `/exec`).
+4. In Vercel, add `SHEET_WEBHOOK_URL` (the `/exec` URL) and `SHEET_WEBHOOK_TOKEN` (the same random string), Production,
+   and redeploy.
+
+The script writes a header row into the first tab if row 1 is empty, then adds each lead below the last row. It fills
+columns A–I; keep your own notes in column J onwards. "Anyone" access is needed for the website to reach the script;
+the token is what stops anyone else from adding rows, so keep it out of chat and the code. After changing the script
+later, publish it again: **Deploy → Manage deployments → Edit → Version: New version** (the URL stays the same).
+
 ## Where things live
 
 - **All copy**: `lib/constants.ts` (approved text from *MS Services – Landing page.docx*).
@@ -78,6 +103,7 @@ One-time setup:
 - **SEO**: metadata in `app/layout.tsx`; JSON-LD (Organization, WebSite, Service, FAQPage) in `lib/seo.ts`; `app/robots.ts`, `app/sitemap.ts`, `app/opengraph-image.tsx`.
 - **Thank-you page**: `app/thank-you/page.tsx` (noindex, not in the sitemap).
 - **Booking API**: `app/api/booking/route.ts` (GET open slots, POST book one); Google calls in `lib/google-calendar.ts`; pop-up in `components/ui/BookingDialog.tsx`.
+- **Leads sheet**: `lib/sheet.ts` (sending), `scripts/google-sheet-sync.gs` (the sheet's Apps Script).
 - **Inquiry API**: `app/api/contact/route.ts`. It validates with the shared schema in `lib/validations.ts`, uses a honeypot plus a minimum fill time to catch spam, and rate-limits each IP in memory (move this to Redis if you run several instances).
 
 ## Note for this Windows machine

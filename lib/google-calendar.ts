@@ -50,9 +50,9 @@ export async function busyTimes(timeMin: string, timeMax: string) {
   return cal.busy ?? [];
 }
 
-/** Creates the call on Kaustubh's calendar with a Meet link; Google emails the invite to the visitor. */
+/** Creates the call on Kaustubh's calendar with a Meet link (hangoutLink); Google emails the invite to the visitor. */
 export function createEvent(event: { start: string; end: string; summary: string; description: string; attendee: { email: string; displayName: string } }) {
-  return google<{ id: string }>(`/calendars/${encodeURIComponent(calendarId())}/events?sendUpdates=all&conferenceDataVersion=1`, {
+  return google<{ id: string; hangoutLink?: string; htmlLink: string }>(`/calendars/${encodeURIComponent(calendarId())}/events?sendUpdates=all&conferenceDataVersion=1`, {
     summary: event.summary,
     description: event.description,
     start: { dateTime: event.start },
