@@ -21,7 +21,8 @@ export async function GET(req: Request) {
     return NextResponse.json({ ok: true, slots: grid.filter((s) => isFree(s, busy)) });
   } catch (e) {
     console.error(`[booking] Loading slots failed – ${(e as Error).message}`);
-    return NextResponse.json({ ok: false, message: "We couldn't load available times." }, { status: 502 });
+    // Short, secret-free reason (Google's error), returned like /api/contact's `failed` so it shows in the Network tab.
+    return NextResponse.json({ ok: false, message: "We couldn't load available times.", reason: (e as Error).message }, { status: 502 });
   }
 }
 
@@ -74,6 +75,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, start });
   } catch (e) {
     console.error(`[booking] Booking failed – ${(e as Error).message}`);
-    return NextResponse.json({ ok: false, message: "We couldn't book that time. Please try again." }, { status: 502 });
+    return NextResponse.json({ ok: false, message: "We couldn't book that time. Please try again.", reason: (e as Error).message }, { status: 502 });
   }
 }

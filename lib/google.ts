@@ -93,7 +93,10 @@ export async function addLeadRow(lead: {
 }) {
   const header = await google<{ values?: string[][] }>(values("A1:I1"), "GET");
   if (!header.values?.[0]?.[0]) await google(values("A1:I1", "?valueInputOption=RAW"), "PUT", { values: [HEADERS] });
-  await google(values("A:I", ":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS"), "POST", {
+  const res = await google<{ spreadsheetId: string; updates: { updatedRange: string } }>(
+    values("A:I", ":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS"),
+    "POST",
+    {
     values: [
       [
         formatTime(lead.submittedAt, "Asia/Kolkata"),
@@ -107,7 +110,10 @@ export async function addLeadRow(lead: {
         lead.id,
       ],
     ],
-  });
+    },
+  );
+  // Where the row landed, e.g. "Sheet1!A5:I5 in sheet …ZnQ_GD0", so a "missing" row can be traced.
+  return `${res.updates.updatedRange} in sheet …${res.spreadsheetId.slice(-7)}`;
 }
 
 /** Fills the meeting columns (G, H) on the row whose Lead ID (column I) matches. */

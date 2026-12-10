@@ -159,7 +159,7 @@ export async function POST(req: Request) {
         phone: phoneDigits,
         callConsent: lead.consent,
       })
-    : Promise.resolve();
+    : Promise.resolve(process.env.GOOGLE_SHEET_ID ? "skipped: Google sign-in (GOOGLE_*) not set" : "skipped: GOOGLE_SHEET_ID not set");
 
   const [emailResult, adminResult, callResult, sheetResult] = await Promise.allSettled([email, adminEmail, voiceCall, sheetRow]);
   // Short, secret-free reasons, also returned to the browser so a failure can be diagnosed from the Network tab.
@@ -169,16 +169,19 @@ export async function POST(req: Request) {
   if (callResult.status === "rejected") failed.push(`voice-call: ${(callResult.reason as Error).message}`);
   if (sheetResult.status === "rejected") failed.push(`sheet: ${(sheetResult.reason as Error).message}`);
   failed.forEach((f) => console.error(`[contact] Delivery failed – ${f}`));
+  // What happened to the sheet row, returned either way so it can be checked from the Network tab.
+  const sheet = sheetResult.status === "fulfilled" ? sheetResult.value : "failed";
+  console.log(`[contact] Sheet: ${sheet}`);
   // Any failure fails the request: the webhook is where the lead lands (and what places the call), the thank-you page
   // promises the confirmation email, and the admin and the leads sheet must get every inquiry.
   // ponytail: a retry may repeat whichever half succeeded; add idempotency keys if that becomes a problem.
   if (failed.length) {
     return NextResponse.json(
-      { ok: false, message: "We couldn't send your inquiry right now. Please try again shortly.", failed },
+      { ok: false, message: "We couldn't send your inquiry right now. Please try again shortly.", failed, sheet },
       { status: 502 },
     );
   }
 
   // leadId lets the booking step add the meeting to this row.
-  return NextResponse.json({ ok: true, leadId });
+  return NextResponse.json({ ok: true, leadId, sheet });
 }
